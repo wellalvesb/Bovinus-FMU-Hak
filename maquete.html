@@ -1,0 +1,71 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fluxo Augusta | Maquete da instalação</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f2e9;color:#163c34;font:16px Arial,sans-serif}header{background:#153e35;color:white;padding:14px 5%;display:flex;justify-content:space-between;align-items:center}header b{font: bold 25px Georgia}main{max-width:1240px;margin:auto;padding:22px 32px}h1{font:normal 42px Georgia;margin:3px 0 6px}p{line-height:1.4;margin:5px 0 15px}small{font-size:13px}section{background:#fffefa;border:1px solid #cbd5c7;border-radius:14px;overflow:hidden}svg{width:100%;display:block}svg text{font:14px Arial;fill:#193d34}svg .zone{font:bold 16px Arial}footer,.ctrl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}footer{background:#163f36;color:white;padding:17px 24px;min-height:100px}footer strong{font:normal 26px Georgia}footer p{margin:6px 0 0}.ctrl{margin:14px 0}button,select,a{font:inherit;padding:8px 13px;border-radius:7px;border:1px solid #b4c3b6;background:white;color:#194838}a{text-decoration:none}button{cursor:pointer}.clock{background:#d9eac8;padding:8px 10px;border-radius:6px;font-weight:bold}.badge{letter-spacing:.06em;text-transform:uppercase;font-size:12px}.footnote{font-size:13px;color:#51625c} @media(max-width:700px){main{padding:12px}h1{font-size:32px}section{overflow:auto}svg{min-width:720px}header small{font-size:10px}}
+</style>
+<header><b>Fluxo Augusta</b><small>FMU &nbsp; / &nbsp; UNIDADE AUGUSTA</small></header><main><div class="badge">Maquete funcional · sensores simulados</div><h1>Da entrada à mesa</h1><p>Acompanhe o cliente em azul. Os eventos do restaurante acionam as regras automaticamente.</p>
+<div class="ctrl"><span class="clock" id="clock"></span><button id="pause">Pausar</button><button id="again">Reiniciar</button><label>Grupo <select id="group"><option value="2">2 pessoas</option><option value="4">4 pessoas</option><option value="8">8 pessoas</option></select></label><label><input type="checkbox" id="offline"> Câmera indisponível</label><a href="index.html">Painel e coleta</a></div>
+<section><svg viewBox="0 0 1120 485" role="img" aria-label="Planta esquemática com entrada, buffet, grill, balança, monitor e mesas">
+<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e6e9df"/></pattern></defs>
+<rect width="1120" height="485" fill="url(#grid)"/><rect x="20" y="16" width="770" height="449" rx="12" fill="#f4f2e6" stroke="#9caa98" stroke-width="3"/>
+<path d="M560 16v256m0 76v117M20 355h130m65 0h280" fill="none" stroke="#b7c0af" stroke-width="6"/>
+<text x="44" y="390" class="zone">Entrada</text><text x="44" y="413">Comanda do grupo</text>
+<text x="62" y="75" class="zone">Buffet</text><rect x="60" y="98" width="172" height="75" rx="9" fill="#dfd8bd" stroke="#9e9e86"/><g fill="#a9bb83"><rect x="73" y="110" width="43" height="50" rx="8"/><rect x="125" y="110" width="43" height="50" rx="8"/><rect x="177" y="110" width="43" height="50" rx="8"/></g>
+<text x="299" y="65" class="zone">Churrasqueira</text><rect x="300" y="78" width="140" height="43" rx="8" fill="#b5664b"/><path d="M315 87h108m-108 10h108m-108 10h108" stroke="#663e31" stroke-width="3"/>
+<path d="M482 55L315 156l156 46Z" fill="#d7e8d7" opacity=".7"/><g transform="translate(465 37)" fill="#254c41"><rect width="38" height="19" rx="4"/><path d="M0 4l-12 -4v22L0 16z"/></g><text x="437" y="28">Câmera por zona</text>
+<g id="queue"></g><text x="298" y="210" id="fila"></text>
+<text x="315" y="270" class="zone">Balança e leitor</text><rect x="348" y="283" width="98" height="33" rx="6" fill="#8da79f"/><rect x="371" y="276" width="50" height="9" rx="3" fill="#446b64"/>
+<rect x="460" y="239" width="88" height="46" rx="6" fill="#163f36"/><text x="504" y="267" id="display" text-anchor="middle" style="fill:white;font-size:13px"></text><text x="443" y="224">Tela na saída</text>
+<text x="583" y="56" class="zone">Salões</text><g id="tables"></g>
+<path d="M175 401L175 330L125 210L261 186L310 146L318 236L390 332L516 320L575 317" stroke="#769caa" fill="none" stroke-dasharray="6 7" stroke-width="3"/>
+<g id="person"><circle r="14" fill="#1975a1" stroke="white" stroke-width="4"/><circle cy="-2" r="4" fill="white"/></g>
+<rect x="810" y="16" width="289" height="449" rx="12" fill="#edf2e7" stroke="#b4c1af"/><text x="832" y="56" class="zone">Computador local</text><text x="832" y="80">Eventos → regras → orientação</text><g id="signals"></g>
+</svg><footer><div><strong id="title"></strong><p id="info"></p></div></footer></section><p class="footnote">Planta ilustrativa, sem escala. A maquete representa três mesas de exemplo. Tempo acelerado em 3×. Integrações físicas dependem de validação na unidade.</p></main>
+<script>
+const get=id=>document.getElementById(id);
+const tables=[{id:'P02',label:'Principal',cap:2,y:97},{id:'S04',label:'Superior',cap:4,y:204},{id:'I06',label:'Inferior',cap:6,y:311}];
+let t=0,paused=false,events,selected,stage,notified;
+function init(){
+ t=0;paused=false;stage=0;notified=false;selected=null;events=[];
+ get('pause').textContent='Pausar';get('group').disabled=false;get('offline').disabled=false;draw()
+}
+function event(msg){events.push(msg)}
+function assign(){
+ const size=Number(get('group').value);
+ selected=tables.filter(table=>table.cap>=size).sort((a,b)=>a.cap-b.cap)[0]||null;
+ event(selected?'Reserva → '+selected.id:'Sem mesa compatível');
+}
+function advance(){
+ if(paused||t>=140)return;t++; 
+ if(t===1){event('Entrada → grupo de '+get('group').value)}
+ if(t===10){stage=1;event('Início do autosserviço')}
+ if(t===30||t===90){get('offline').disabled=true;
+  const count=get('offline').checked?null:(t===30?6:8);
+  event(count===null?'CFTV → sem sinal':'CFTV → '+count+' em fila');
+  if(t===90&&count>=6){notified=true;event('Alerta → líder do turno')}
+ }
+ if(t===85)stage=2;
+ if(t===100){stage=3;event('PDV → peso 482 g');assign()}
+ if(t===116){stage=4;if(selected)event('Assento confirmado')}
+ if(t===140){paused=true;get('pause').textContent='Reproduzir novamente'}
+ draw();
+}
+function position(){
+ const stops=[[0,175,401],[10,175,330],[24,125,210],[65,245,188],[85,310,150],[96,318,236],[100,390,332],[108,516,320],[116,selected?645:530,selected?selected.y+12:320]];
+ for(let i=1;i<stops.length;i++){if(t<=stops[i][0]){const a=stops[i-1],b=stops[i],f=(t-a[0])/(b[0]-a[0]);return[a[1]+f*(b[1]-a[1]),a[2]+f*(b[2]-a[2])]}}
+ return stops[stops.length-1].slice(1)
+}
+function draw(){
+ get('clock').textContent=Math.floor(t/60)+' min '+String(t%60).padStart(2,'0')+' s';
+ const q=t>=90?8:t>=30?6:0;
+ get('queue').innerHTML=Array.from({length:q},(_,i)=>'<circle cx="'+(308+i*16)+'" cy="171" r="6" fill="#b46744"/>').join('');
+ get('fila').textContent=get('offline').checked?'Leitura indisponível':q+' pessoas na última leitura';
+ get('display').textContent=t<100?'Aguardando':selected?'Mesa '+selected.id:'Chamar apoio';
+ get('tables').innerHTML=tables.map(a=>'<g><rect x="602" y="'+a.y+'" width="134" height="52" rx="10" fill="'+(a===selected?'#9cc990':'#e4d6b8')+'" stroke="#8e9e87"/><text x="669" y="'+(a.y+21)+'" text-anchor="middle">'+a.label+' · '+a.id+'</text><text x="669" y="'+(a.y+41)+'" text-anchor="middle">'+(a===selected?(t>=116?'Ocupada':'Reservada'):a.cap+' lugares')+'</text></g>').join('');
+ get('person').setAttribute('transform','translate('+position().join(' ')+')');
+ get('signals').innerHTML=events.slice(-8).map((s,i)=>'<circle cx="835" cy="'+(116+i*39)+'" r="4" fill="#499069"/><text x="848" y="'+(121+i*39)+'">'+s+'</text>').join('');
+ const messages=[['Entrada do grupo','O grupo recebe uma comanda e segue para o buffet.'],['Autosserviço e contagem','A câmera envia a quantidade de pessoas na região da fila ao computador local.'],['Passagem pelo grill',notified?'Duas contagens altas com um minuto de intervalo acionaram o alerta ao líder.':'O sistema acompanha a disponibilidade do sinal de contagem.'],['Pesagem confirmada',selected?'O evento do PDV acionou a reserva da menor mesa pronta compatível. A tela já informa '+selected.id+'.':'Nenhuma mesa comporta o grupo. A tela solicita apoio do salão.'],[selected?'Cliente sentado · 116 segundos simulados':'Grupo aguardando apoio',selected?'A confirmação de assento encerra a jornada e atualiza o estado da mesa.':'O sistema evita indicar uma mesa pequena. A jornada continua aberta.']];
+ get('title').textContent=messages[stage][0];get('info').textContent=messages[stage][1];
+}
+get('pause').onclick=()=>{if(t>=140){init();return}paused=!paused;get('pause').textContent=paused?'Continuar':'Pausar'};
+get('group').onchange=init;get('again').onclick=init;get('offline').onchange=draw;init();setInterval(advance,333);
+</script></html>
