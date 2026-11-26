@@ -3,15 +3,17 @@
 
 Quanto tempo decorre entre a entrada e o primeiro assento com o prato? O Fluxo Augusta permite testar como o apoio no grill e a indicação antecipada de mesa afetam a jornada completa. A meta experimental é chegar a 90% das jornadas completas em até 120 segundos no pico.
 
-**[Vídeo da instalação e automação](midia/demonstracao.mp4) · [Apresentação de cinco slides](midia/apresentacao.pdf) · [Engenharia e protocolo de campo](docs/Engenharia_Fluxo_Augusta.pdf) · [Arquitetura editável](docs/Arquitetura.drawio)**
+**[Assistir à maquete 3D · vídeo de 49 segundos](midia/demonstracao.mp4) · [Apresentação de cinco slides](midia/apresentacao.pdf) · [Engenharia e protocolo de campo](docs/Engenharia_Fluxo_Augusta.pdf) · [Arquitetura editável](docs/Arquitetura.drawio)**
 
-## Maquete de instalação e automação
+## Percurso em 3D
 
-![Maquete da instalação no evento de pesagem](midia/maquete.png)
+![Percurso animado do cliente da entrada ao caixa](midia/fluxo-3d.gif)
 
-Abra **maquete.html** após extrair o projeto. A animação começa automaticamente. A câmera por zona envia duas contagens sintéticas com intervalo de um minuto. Se ambas atingirem seis pessoas, o computador sinaliza o grill ao líder. Ao receber a pesagem, o sistema seleciona a menor mesa pronta que comporte o grupo, reserva a mesa e mostra o código na tela da balança. O marcador azul segue até o assento. A confirmação de chegada encerra a jornada simulada aos 116 segundos.
+Para interagir, baixe o projeto em **Code → Download ZIP**, extraia os arquivos e abra **maquete-3d.html**. Arraste para girar a planta, escolha um grupo de duas ou quatro pessoas e alterne a passagem pelo grill. A barra de tempo permite rever qualquer etapa.
 
-Teste grupos de duas, quatro e oito pessoas. A terceira opção aciona a solicitação de apoio porque nenhuma das três mesas de exemplo tem oito lugares. A opção de câmera indisponível, selecionada antes da primeira leitura, demonstra a continuidade da indicação pela pesagem. O desenho é esquemático. A filmagem mostra o protótipo executando essas regras com dados simulados. Uma instalação real requer validar a saída do PDV, o sinal autorizado da câmera e a atualização de mesas pela equipe.
+Acompanhe o cliente em azul: entrada, buffet, grill opcional, balança, mesa, atendimento, caixa e saída. A câmera produz contagens simuladas. Na pesagem, a tela indica P02 no salão principal para duas pessoas ou S04 no superior para quatro. A confirmação do assento encerra a medição porta–mesa. O vídeo comprime a duração da refeição e do pagamento. A planta é esquemática e o piloto ainda precisa medir os tempos reais.
+
+A maquete 2D **maquete.html** permite testar também indisponibilidade da câmera e grupos de oito pessoas sem mesa compatível.
 
 ## Testar o painel e a coleta
 

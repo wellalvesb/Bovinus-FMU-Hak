@@ -48,6 +48,11 @@ def database():
     return conn
 
 
+@app.get("/maquete-3d.html")
+def installation_3d():
+    return FileResponse(BASE / "maquete-3d.html")
+
+
 @app.get("/maquete.html")
 def installation():
     return FileResponse(BASE / "maquete.html")
