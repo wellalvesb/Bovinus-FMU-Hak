@@ -1,76 +1,12 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fluxo Augusta · Painel do almoço</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f5f3ed;color:#173d36;font:16px Inter,Arial,sans-serif}header,main{padding:20px max(5vw,calc((100vw - 1150px)/2))}header{background:#163f36;color:white;display:flex;align-items:center;justify-content:space-between}header b{font: bold 25px Georgia}header span,small{font-size:13px}main{padding-top:32px}h1{font:normal clamp(38px,6vw,67px)/1 Georgia;margin:10px 0 18px}h2{font:normal 28px Georgia;margin:4px 0 14px}h3{margin:8px 0}p{line-height:1.45}button,select{font:inherit;padding:11px 15px;border-radius:8px;border:1px solid #b6c7bd;background:white;color:#17463b;cursor:pointer}button.primary{background:#17583f;color:white;border-color:#17583f}button:disabled{opacity:.5;cursor:default}.chip{background:#e4ecd9;color:#325a33;border-radius:20px;padding:5px 12px}.grid,.cols{display:grid;gap:14px}.grid{grid-template-columns:repeat(3,1fr);margin:22px 0}.cols{grid-template-columns:1.2fr 1fr}article,section{background:#fffefa;padding:20px;border:1px solid #d8ddd1;border-radius:12px}article strong{display:block;font:normal 40px Georgia;margin:6px 0}small{color:#496158}header small{color:#dae9df}.line{display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid #e6e8df;padding:9px 0}.bar{height:8px;background:#e5ebdf;border-radius:6px;overflow:hidden;margin:5px 0}.bar i{display:block;height:100%;background:#3f8261}.warn{color:#994122}.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}section{margin-bottom:14px}#collect{margin-top:18px}output{display:block;margin:10px 0}button:focus-visible,select:focus-visible{outline:3px solid orange} @media(max-width:700px){.grid{gap:6px}.grid article{padding:10px}.cols{grid-template-columns:1fr}article strong{font-size:28px}header span{font-size:11px}}
-</style><header><b>Fluxo Augusta</b><span>Bovinu’S Augusta &nbsp; / &nbsp; Hackathon FMU</span></header><main>
-<small class="chip">Demonstração · dados sintéticos</small><h1>Operação do almoço</h1><p><a href="maquete-3d.html">Ver o percurso em 3D →</a></p>
-<div class="toolbar"><label>Rota <select id="rota"><option value="todas">Todas as jornadas</option><option>Direta</option><option>Com grill</option><option>Buffet livre</option></select></label><button id="reset">Reiniciar simulação</button></div>
-<div class="grid"><article>Porta à mesa · P90<strong id="p90"></strong><small>90% terminam até esse tempo</small></article><article>Dentro de 2 minutos<strong id="taxa"></strong><small id="amostra"></small></article><article>Mesas prontas<strong id="mesas"></strong><small>Três salões simulados</small></article></div>
-<div class="cols"><section><h2>Filas por estação</h2><small id="hora"></small><div id="zonas"></div></section><section><small class="warn">DECISÃO DO TURNO</small><h2 id="alerta"></h2><p id="orientacao"></p><button class="primary" id="acao"></button><output id="registro" aria-live="polite"></output></section></div>
-<section><h2>Jornada até o assento</h2><small id="comparacao"></small><div id="etapas"></div></section>
-<section id="collect"><h2>Cronometrar uma jornada</h2><p>Registre uma amostra anônima neste dispositivo. O cronômetro fica separado da simulação.</p>
-<div class="toolbar"><label>Percurso <select id="percurso"><option>Direta</option><option>Com grill</option><option>Buffet livre</option></select></label><button class="primary" id="marca"></button><button id="perda">Marcar perda de observação</button><button id="csv">Exportar CSV</button></div><button id="sync" hidden>Consolidar no servidor local</button><output id="servidor" aria-live="polite"></output><output id="statusColeta" aria-live="polite"></output></section></main>
-<script>
-const el=id=>document.getElementById(id);
-const etapas=['Entrada e prato','Servir no buffet','Grill e espera','Pesagem e espera','Localizar mesa e sentar'];
-const rotas=['Direta','Com grill','Buffet livre'];
-let fase=0;
-const cenarios=[
- {hora:'12h15',filas:[3,8,3],mesas:[2,1,1],titulo:'Fila na churrasqueira',texto:'Oito pessoas aguardam há duas leituras de um minuto. Organize a saída do grill e preserve a passagem para a balança.',botao:'Registrar apoio ao grill'},
- {hora:'12h20',filas:[3,4,5],mesas:[2,1,1],titulo:'Atenção à pesagem',texto:'Na janela seguinte simulada, a fila do grill caiu e a da balança cresceu. Indique o salão principal, com duas mesas prontas, ainda na pesagem.',botao:'Indicar salão principal'},
- {hora:'12h25',filas:[2,3,3],mesas:[1,1,1],titulo:'Comparar as jornadas',texto:'Consulte o P90 por rota. Quem passa pela churrasqueira pode ultrapassar dois minutos mesmo após a orientação.',botao:'Recomeçar demonstração'}];
-function amostras(f){
- return Array.from({length:30},(_,i)=>{
- const rota=rotas[i%3],g=rota==='Com grill',livre=rota==='Buffet livre';
- return {rota,tempo:[8+i%5,44+(i*7)%18,g?25+(f===0?21:6)+i%7:0,livre?0:12+[8,14,5][f]+i%5,13+(f===2?2:16)+i%6]};
- }).filter(v=>el('rota').value==='todas'||el('rota').value===v.rota);
-}
-function resumo(rows){
- const totals=rows.map(v=>v.tempo.reduce((a,b)=>a+b,0)).sort((a,b)=>a-b);
- return {p90:totals[Math.ceil(.9*totals.length)-1],ok:totals.filter(n=>n<=120).length};
-}
-function render(){
- const s=cenarios[fase],rows=amostras(fase),r=resumo(rows);
- el('p90').textContent=r.p90+' s';el('taxa').textContent=Math.round(100*r.ok/rows.length)+'%';
- el('amostra').textContent=r.ok+' de '+rows.length+' jornadas completas';
- el('mesas').textContent=s.mesas.reduce((a,b)=>a+b,0);el('hora').textContent='Janela simulada · '+s.hora+' · contagem de toda a unidade';
- el('zonas').innerHTML=['Buffet','Churrasqueira','Balança'].map((n,i)=>'<div class="line">'+n+'<b>'+s.filas[i]+' pessoas</b></div>').join('');
- el('alerta').textContent=s.titulo;el('orientacao').textContent=s.texto;el('acao').textContent=s.botao;
- el('registro').textContent=['','Apoio ao grill registrado às 12h15.','Apoio ao grill e indicação de salão registrados.'][fase];
- el('comparacao').textContent='Médias por etapa · P90 inicial '+resumo(amostras(0)).p90+' s → janela atual '+r.p90+' s';
- el('etapas').innerHTML=etapas.map((n,i)=>{const m=Math.round(rows.reduce((a,v)=>a+v.tempo[i],0)/rows.length);return '<div class="line">'+n+'<b>'+m+' s</b></div><div class="bar"><i style="width:'+m+'%"></i></div>'}).join('');
-}
-el('acao').onclick=()=>{fase=(fase+1)%3;render()};el('reset').onclick=()=>{fase=0;render()};el('rota').onchange=render;
-const chave='fluxo-augusta-coleta-v1';let visitas=JSON.parse(localStorage.getItem(chave)||'[]');
-function atual(){return visitas.find(v=>v.status==='aberta')}
-function caminho(rota){return ['Entrada','Buffet',...(rota==='Com grill'?['Grill']:[]),...(rota==='Buffet livre'?[]:['Balança']),'Sentou']}
-function salvar(){localStorage.setItem(chave,JSON.stringify(visitas));coleta()}
-function coleta(){
- const v=atual();el('percurso').disabled=!!v;el('perda').disabled=!v;
- el('marca').textContent=v?'Registrar: '+caminho(v.rota)[v.eventos.length]:'Registrar entrada';
- el('statusColeta').textContent=(v?'Em andamento · '+v.rota+' · última etapa: '+v.eventos[v.eventos.length-1].nome+' · ':'')+visitas.filter(x=>x.status==='completa').length+' completas · '+visitas.filter(x=>x.status==='perdida').length+' perdidas';
-}
-el('marca').onclick=()=>{
- let v=atual();if(!v){v={id:('10000000-1000-4000-8000-100000000000').replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)),rota:el('percurso').value,status:'aberta',eventos:[]};visitas.push(v)}
- const nome=caminho(v.rota)[v.eventos.length];v.eventos.push({nome,t:new Date().toISOString()});if(nome==='Sentou')v.status='completa';salvar();
-};
-el('perda').onclick=()=>{const v=atual();if(v){v.status='perdida';salvar()}};
-el('csv').onclick=()=>{
- const linhas=['visita;rota;status;etapa;instante_utc',...visitas.flatMap(v=>v.eventos.map(e=>[v.id,v.rota,v.status,e.nome,e.t].join(';')))];
- const url=URL.createObjectURL(new Blob(['\ufeff'+linhas.join('\r\n')],{type:'text/csv;charset=utf-8'}));
- const link=document.createElement('a');link.href=url;link.download='jornadas.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-};
-if(location.protocol.startsWith('http')){
- fetch('/api/resumo').then(r=>r.json()).then(r=>{el('sync').hidden=typeof r.completas!=='number'}).catch(()=>{});
-}
-el('sync').onclick=async()=>{
- try{
- for(const v of visitas.filter(x=>x.status!=='aberta')){
- const r=await fetch('/api/jornadas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v)});
- if(!r.ok) throw Error('Falha na consolidação ('+r.status+').');
- }
- const r=await (await fetch('/api/resumo')).json();
- el('servidor').textContent='Servidor · '+r.completas+' completas · '+r.perdidas+' perdidas · '+r.ate_120s+' em até 120 s · P90 '+(r.p90_s??'—')+' s';
- }catch(err){el('servidor').textContent=err.message}
-};
-render();coleta();
-</script></html>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fluxo Augusta · Operação 3D</title><link rel="stylesheet" href="assets/operacao.css">
+<header><b>Fluxo Augusta</b><nav><a href="painel.html#collect">Coleta de campo</a> · <a href="salao.html">Operar salão</a></nav></header>
+<main><small>BOVINU’S AUGUSTA / ALMOÇO POR QUILO</small><h1>Da entrada à mesa</h1><p>Adicione clientes à churrasqueira e acompanhe o efeito da decisão na balança.</p>
+<div class="layout"><section class="map"><div class="heading"><b>Planta da operação</b><span>Contagem simulada</span></div><canvas id="c" aria-label="Planta do restaurante com cliente azul e filas do grill e da balança"></canvas><footer>● Cliente em azul · Arraste a planta para girar</footer></section>
+<section><small>LIDERANÇA DO SALÃO</small><h2 id="signal"></h2><p id="decision"></p><div class="metric"><b id="q"></b> no grill <b id="scaleQ"></b> na balança</div>
+<button id="arrivals">Adicionar 4 ao grill</button><button id="pressure">Adicionar 4 à balança</button><button id="support">Confirmar apoio ao grill</button>
+<hr><label>Grupo <select id="size"><option value="2">2 pessoas</option><option value="4">4 pessoas</option></select></label><label><input id="grill" type="checkbox" checked> Passa pelo grill</label><p><button id="clean">Confirmar mesa limpa</button></p></section></div>
+<div class="cards"><article>Cliente em <strong id="station"></strong><span id="wait"></span></article><article>Porta à mesa<strong id="door"></strong><span id="target"></span></article><article>Mesa indicada<strong id="table"></strong><span id="service"></span></article></div>
+<div class="controls"><button id="pause">Iniciar relógio</button><button id="advance">Avançar 10 s</button><button id="reset">Reiniciar grupo</button><span>1 segundo de apresentação = 10 segundos simulados</span></div>
+<section><h2>Eventos da operação</h2><ol id="log"></ol></section>
+<p><a href="percurso.html">Ver percurso animado original</a> · <a href="painel.html">Comparar três janelas de almoço</a></p></main>
+<script src="assets/simulacao.js"></script><script src="assets/planta.js"></script><script>render()</script></html>

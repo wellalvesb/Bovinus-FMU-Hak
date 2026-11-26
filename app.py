@@ -10,6 +10,7 @@ from uuid import UUID
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
 BASE = Path(__file__).resolve().parent
@@ -28,13 +29,17 @@ class Visit(BaseModel):
     id: UUID
     rota: Literal["Direta", "Com grill", "Buffet livre"]
     status: Literal["perdida", "completa"]
-    eventos: list[Event] = Field(min_length=1, max_length=5)
+    eventos: list[Event] = Field(min_length=1, max_length=11)
 
     @model_validator(mode="after")
     def validate_path(self):
-        route = ROUTES[self.rota]
+        legacy = ROUTES[self.rota]
+        stations = legacy[1:-1]
+        detail = ["Entrada", *(f"{action} · {station}" for station in stations
+                               for action in ("Chegou", "Iniciou", "Terminou")), "Sentou"]
         steps = [e.nome for e in self.eventos]
-        if steps != route[:len(steps)] or (steps == route) != (self.status == "completa"):
+        if not any(steps == route[:len(steps)] and (steps == route) == (self.status == "completa")
+                   for route in (legacy, detail)):
             raise ValueError("Etapas incompatíveis com o percurso ou status")
         times = [e.t for e in self.eventos]
         if any(t.utcoffset() is None for t in times) or times != sorted(times):
@@ -46,6 +51,29 @@ def database():
     conn = sqlite3.connect(os.getenv("FLUXO_DB", str(BASE / "jornadas.sqlite3")))
     conn.execute("CREATE TABLE IF NOT EXISTS visitas (id TEXT PRIMARY KEY, dados TEXT NOT NULL)")
     return conn
+
+
+app.mount("/assets", StaticFiles(directory=BASE / "assets"), name="assets")
+
+
+@app.get("/docs/exemplos/pesagens.csv")
+def sample_csv():
+    return FileResponse(BASE / "docs/exemplos/pesagens.csv", media_type="text/csv")
+
+
+@app.get("/salao.html")
+def salon():
+    return FileResponse(BASE / "salao.html")
+
+
+@app.get("/painel.html")
+def field_panel():
+    return FileResponse(BASE / "painel.html")
+
+
+@app.get("/percurso.html")
+def animated_route():
+    return FileResponse(BASE / "percurso.html")
 
 
 @app.get("/maquete-3d.html")
